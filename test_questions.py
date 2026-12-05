@@ -13,8 +13,7 @@ and citation of source page and policy section.
 """
 
 import sys
-import json
-from rag_pipeline import HRPolicyAssistant
+from rag_pipeline import AssistantUnavailable, HRPolicyAssistant
 
 TEST_QUESTIONS = [
     {
@@ -72,14 +71,17 @@ def run_tests():
         return False
 
     all_passed = True
-    results = []
 
     for test in TEST_QUESTIONS:
         qid = test["id"]
         q = test["question"]
         print(f"\n[Test {qid}] {q}")
 
-        res = assistant.ask(q)
+        try:
+            res = assistant.ask(q)
+        except AssistantUnavailable as exc:
+            print(f"[FAIL] {exc}", file=sys.stderr)
+            return False
         ans = res["answer"]
         is_found = res["is_found"]
         sources = res["sources"]
@@ -105,11 +107,15 @@ def run_tests():
                 # Check citations
                 pages = [s["page"] for s in sources]
                 sections = [s["section"] for s in sources]
+                if not any(test["expected_section"] in section for section in sections):
+                    passed = False
+                    notes.append("Expected policy section was absent from citations.")
                 citations_str = ", ".join([f"Page {s['page']} ({s['section']})" for s in sources[:2]])
                 print(f"  Citations: {citations_str}")
 
                 if test["expected_page"] and test["expected_page"] not in pages:
-                    notes.append(f"Warning: Expected page {test['expected_page']} in retrieved citations ({pages}).")
+                    passed = False
+                    notes.append(f"Expected citation page {test['expected_page']}; got {pages}.")
                 else:
                     notes.append(f"Cited page {test['expected_page']} correctly.")
 
@@ -119,24 +125,10 @@ def run_tests():
         if not passed:
             all_passed = False
 
-        results.append({
-            "id": qid,
-            "question": q,
-            "answer": ans,
-            "is_found": is_found,
-            "sources": sources,
-            "passed": passed,
-            "notes": notes
-        })
-
     print("\n" + "=" * 70)
     summary_status = "ALL TESTS PASSED" if all_passed else "SOME TESTS FAILED"
     print(f"TEST SUMMARY: {summary_status}")
     print("=" * 70)
-
-    with open("test_results.json", "w") as f:
-        json.dump(results, f, indent=2)
-    print("Saved test results to test_results.json")
 
     return all_passed
 

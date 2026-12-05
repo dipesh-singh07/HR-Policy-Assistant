@@ -11,7 +11,7 @@ Usage:
 """
 
 import sys
-from rag_pipeline import HRPolicyAssistant
+from rag_pipeline import AssistantUnavailable, HRPolicyAssistant
 
 
 def print_result(result: dict):
@@ -34,18 +34,27 @@ def print_result(result: dict):
     print("=" * 60 + "\n")
 
 
+def ask_and_print(assistant, question):
+    try:
+        print_result(assistant.ask(question))
+        return True
+    except (AssistantUnavailable, ValueError) as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return False
+
+
 def main():
     try:
         assistant = HRPolicyAssistant()
-    except Exception as e:
+    except (AssistantUnavailable, ValueError) as e:
         print(f"\n[ERROR] Initialization failed: {e}\n", file=sys.stderr)
         sys.exit(1)
 
     if len(sys.argv) > 1:
         # Single query mode
         query = " ".join(sys.argv[1:])
-        result = assistant.ask(query)
-        print_result(result)
+        if not ask_and_print(assistant, query):
+            sys.exit(1)
     else:
         # Interactive loop
         print("\n=======================================================")
@@ -60,8 +69,7 @@ def main():
                     break
                 if not question:
                     continue
-                result = assistant.ask(question)
-                print_result(result)
+                ask_and_print(assistant, question)
             except (KeyboardInterrupt, EOFError):
                 print("\nGoodbye!")
                 break

@@ -26,4 +26,12 @@ db/
 .idea/
 
 # Streamlit temporary files
-.streamlit/
+.streamlit/*
+
+# Local documents, environment variants, and Streamlit secrets
+.env.*
+!.env.example
+.streamlit/secrets.toml
+data/private/
+!.streamlit/
+!.streamlit/config.toml

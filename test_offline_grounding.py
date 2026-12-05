@@ -9,8 +9,7 @@ Used for offline viva demonstrations and structural validation.
 import unittest
 from pathlib import Path
 from pypdf import PdfReader
-from ingest import extract_section_headers
-from langchain_community.document_loaders import PyPDFLoader
+from ingest import extract_section_headers, load_policy
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
@@ -68,8 +67,7 @@ class TestHRManualGroundTruth(unittest.TestCase):
 
     def test_chunking_integrity(self):
         """Verify text chunking preserves content and metadata."""
-        loader = PyPDFLoader(self.pdf_path)
-        docs = loader.load()
+        docs = load_policy(self.pdf_path)
         splitter = RecursiveCharacterTextSplitter(chunk_size=700, chunk_overlap=100)
         chunks = splitter.split_documents(docs)
         self.assertGreater(len(chunks), 100)
